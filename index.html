@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather-to-Movie Matcher</title>
+  <style>
+    :root {
+      --bg: #0a0b0d;
+      --surface: #111318;
+      --surface-soft: #181b21;
+      --line: #252932;
+      --text: #f0f2f5;
+      --muted: #808a9d;
+      --accent: #ff9d00;
+      --accent-deep: #cc7e00;
+      --shadow: rgba(0, 0, 0, 0.65);
+      --title-font: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+      --body-font: "Arial Narrow", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--body-font);
+      line-height: 1.4;
+      letter-spacing: 0.01em;
+    }
+    button {
+      border: 0;
+      cursor: pointer;
+      font: inherit;
+    }
+    .page-shell {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 22px;
+    }
+    .masthead {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.85fr);
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    .hero-panel,
+    .movie {
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: inset 0 0 0 6px var(--line);
+      background: var(--surface);
+      overflow: hidden;
+    }
+    .weather-panel {
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: inset 0 0 0 6px var(--line);
+      background: var(--surface);
+      position: relative;
+    }
+    .hero-panel {
+      min-height: 360px;
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      padding: 26px;
+      background:
+        linear-gradient(180deg, rgba(10,11,13,0) 0%, rgba(10,11,13,0.7) 62%, rgba(10,11,13,0.95) 100%),
+        radial-gradient(circle at top left, rgba(255,157,0,0.15), transparent 40%),
+        url("https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1600&q=80") center/cover no-repeat;
+    }
+    .hero-kicker,
+    .panel-label,
+    .movie-index,
+    .movie-chip,
+    .meta-pill,
+    .section-sign {
+      display: inline-block;
+      background: var(--accent);
+      color: #000;
+      text-transform: uppercase;
+      font-family: var(--title-font);
+      letter-spacing: 0.06em;
+    }
+    .hero-kicker,
+    .panel-label,
+    .meta-pill,
+    .section-sign { padding: 6px 10px; font-size: 0.84rem; }
+    .hero-copy { max-width: 760px; }
+    .hero-copy h1 {
+      margin: 10px 0 8px;
+      font-family: var(--title-font);
+      font-size: clamp(4rem, 10vw, 8rem);
+      line-height: 0.9;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--accent);
+      text-shadow: 0 8px 20px rgba(0,0,0,0.45);
+    }
+    .hero-copy p {
+      max-width: 620px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+    .weather-panel {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      justify-content: space-between;
+      background:
+        linear-gradient(180deg, rgba(255,157,0,0.08), rgba(0,0,0,0.1)),
+        var(--surface-soft);
+    }
+    .weather-panel h2,
+    .section-head h2,
+    #modal-title {
+      margin: 8px 0 0;
+      font-family: var(--title-font);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .weather-panel h2 {
+      font-size: clamp(2.3rem, 5vw, 4rem);
+      line-height: 0.92;
+      color: var(--accent);
+    }
+    .weather-panel p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+    .panel-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .refresh-main,
+    .food-rec-btn,
+    .refresh-btn,
+    .geo-link {
+      text-decoration: none;
+      background: var(--accent);
+      color: #181810;
+      padding: 10px 14px;
+      text-transform: uppercase;
+      font-family: var(--title-font);
+      letter-spacing: 0.04em;
+      font-size: 0.88rem;
+    }
+    .refresh-main:hover,
+    .food-rec-btn:hover,
+    .refresh-btn:hover,
+    .geo-link:hover { background: #ffb740; }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .section-head h2 {
+      font-size: clamp(3rem, 6vw, 5.4rem);
+      line-height: 0.92;
+      color: var(--accent);
+    }
+    .section-head p {
+      margin: 6px 0 0;
+      max-width: 760px;
+      color: #ece8cb;
+    }
+    #stats {
+      color: var(--text);
+      font-size: 0.98rem;
+      max-width: 540px;
+    }
+    #stats strong { color: var(--accent); }
+    #movies {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 18px;
+      align-items: stretch;
+    }
+    .info-tooltip { position: relative; display: inline-block; cursor: help; border-bottom: 1px dotted rgba(255,255,255,0.45); }
+    .info-tooltip .tooltip-text {
+      visibility: hidden;
+      width: 260px;
+      background: #161812;
+      color: var(--text);
+      text-align: left;
+      padding: 12px;
+      position: absolute;
+      z-index: 100;
+      bottom: 135%;
+      left: 0;
+      opacity: 0;
+      transition: opacity 0.2s, transform 0.2s;
+      transform: translateY(10px);
+      font-size: 0.85rem;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+      pointer-events: none;
+    }
+    .info-tooltip .tooltip-text::after {
+      content: "";
+      position: absolute;
+      top: 100%;
+      left: 20px;
+      border-width: 7px;
+      border-style: solid;
+      border-color: var(--line) transparent transparent transparent;
+    }
+    .info-tooltip:hover .tooltip-text { visibility: visible; opacity: 1; transform: translateY(0); }
+    /* Спеціальне позиціювання для бокової панелі, щоб не різало край */
+    .weather-panel .info-tooltip .tooltip-text {
+      left: auto;
+      right: 0;
+      transform: translateY(10px);
+    }
+    .weather-panel .info-tooltip:hover .tooltip-text {
+      transform: translateY(0);
+    }
+    .weather-panel .info-tooltip .tooltip-text::after {
+      left: auto;
+      right: 20px;
+    }
+    .tooltip-title { color: var(--accent); font-weight: bold; margin-bottom: 6px; display: block; }
+    .movie {
+      position: relative;
+      min-height: 320px;
+      padding: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-end;
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+      grid-column: span 4;
+      aspect-ratio: 1 / 1.18;
+      isolation: isolate;
+    }
+    .movie:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 18px 36px var(--shadow);
+    }
+    .movie::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 50%, transparent 20%, rgba(0,0,0,0.4) 100%),
+        linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.3) 50%, rgba(0,0,0,0.95) 100%);
+      z-index: 1;
+    }
+    .movie::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+      opacity: 0.05;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .movie.wide { grid-column: span 8; aspect-ratio: 2.08 / 1; }
+    .movie.tall { aspect-ratio: 0.92 / 1.18; }
+    .movie img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      filter: contrast(1.1) brightness(0.85) saturate(0.8);
+      transition: filter 0.4s ease, transform 0.4s ease;
+    }
+    .movie:hover img {
+      filter: contrast(1.05) brightness(1) saturate(1);
+      transform: scale(1.03);
+    }
+    .movie-info,
+    .movie-index,
+    .movie-side-label { position: relative; z-index: 3; }
+    .movie-index {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      padding: 5px 8px;
+      font-size: 0.76rem;
+    }
+    .movie-side-label {
+      position: absolute;
+      top: 20px;
+      right: -22px;
+      transform: rotate(90deg);
+      transform-origin: top right;
+      color: rgba(255,255,255,0.7);
+      font-family: var(--title-font);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-size: 0.8rem;
+      z-index: 4;
+    }
+    .movie-info { width: 100%; }
+    .movie-chip {
+      padding: 4px 8px;
+      font-size: 0.8rem;
+      margin-bottom: 10px;
+    }
+    .movie h3 {
+      margin: 0 0 8px;
+      font-family: var(--title-font);
+      font-size: clamp(2rem, 4vw, 4.7rem);
+      line-height: 0.9;
+      text-transform: uppercase;
+      color: var(--accent);
+      max-width: 85%;
+      text-shadow: 0 8px 18px rgba(0,0,0,0.45);
+    }
+    .movie-meta {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .meta-pill {
+      padding: 5px 8px;
+      font-size: 0.74rem;
+    }
+    .movie p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 78%;
+      font-size: 0.96rem;
+    }
+    .empty-state {
+      grid-column: 1 / -1;
+      padding: 40px 24px;
+      text-align: center;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 6px var(--line);
+      color: var(--muted);
+    }
+
+    #modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 6, 8, 0.95);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      padding: 22px;
+    }
+    #modal {
+      background: var(--surface);
+      padding: 26px;
+      max-width: 1080px;
+      width: min(100%, 1080px);
+      max-height: 92vh;
+      overflow-y: auto;
+      position: relative;
+      box-shadow: inset 0 0 0 8px var(--line), 0 18px 46px rgba(0,0,0,0.45);
+    }
+    #modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: transparent;
+      color: var(--text);
+      font-size: 1.4rem;
+      padding: 6px 10px;
+    }
+    .modal-content {
+      display: grid;
+      grid-template-columns: 320px minmax(0, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+    .modal-poster {
+      background: #26271f;
+      min-height: 220px;
+      box-shadow: inset 0 0 0 4px rgba(255,255,255,0.06);
+    }
+    .modal-poster img {
+      width: 100%;
+      display: block;
+      aspect-ratio: 2 / 3;
+      object-fit: cover;
+    }
+    .modal-details {
+      min-width: 0;
+      padding-top: 26px;
+    }
+    #modal-title {
+      font-size: clamp(2.8rem, 6vw, 5.6rem);
+      line-height: 0.9;
+      color: var(--accent);
+      margin-right: 40px;
+    }
+    #modal-rating {
+      color: var(--accent);
+      font-family: var(--title-font);
+      letter-spacing: 0.04em;
+    }
+    #modal-desc {
+      color: #e8e2c7;
+      font-size: 1rem;
+      line-height: 1.65;
+      max-width: 620px;
+    }
+    .food-rec-container,
+    #food-section {
+      background: var(--surface-soft);
+      box-shadow: inset 0 0 0 4px rgba(255,255,255,0.05);
+    }
+    .food-rec-container {
+      padding: 14px;
+      margin-top: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .food-rec-text { font-size: 0.98rem; margin: 0; color: var(--muted); }
+    #food-section { display: none; margin-top: 14px; padding: 14px; }
+    .food-section-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .food-section-header h3 {
+      margin: 0;
+      color: var(--accent);
+      font-family: var(--title-font);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-size: 1.7rem;
+    }
+    .food-list { display: grid; gap: 10px; }
+    .food-card {
+      background: #171913;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-decoration: none;
+      color: inherit;
+      box-shadow: inset 0 0 0 2px rgba(255,255,255,0.05);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .food-card:hover {
+      transform: translateX(4px);
+      box-shadow: inset 0 0 0 2px rgba(255, 157, 0, 0.5);
+    }
+    .food-card img { width: 66px; height: 66px; object-fit: cover; }
+    .food-card-info { flex-grow: 1; overflow: hidden; }
+    .food-card-tag {
+      font-size: 0.72rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-family: var(--title-font);
+      margin-bottom: 4px;
+      display: block;
+    }
+    .food-card h4 {
+      margin: 0 0 3px 0;
+      font-size: 1rem;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .food-card p { margin: 0; font-size: 0.84rem; color: #b5b198; }
+    .loader { text-align: center; color: var(--muted); padding: 20px; }
+
+    @media (max-width: 1100px) {
+      .masthead { grid-template-columns: 1fr; }
+      .movie,
+      .movie.wide { grid-column: span 6; }
+      .modal-content { grid-template-columns: 260px minmax(0, 1fr); }
+    }
+    @media (max-width: 760px) {
+      .page-shell { padding: 14px; }
+      #movies { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+      .movie,
+      .movie.wide,
+      .movie.tall { grid-column: span 1; aspect-ratio: 1 / 1.16; }
+      .movie h3 { max-width: 100%; font-size: clamp(2rem, 12vw, 3.8rem); }
+      .movie p { max-width: 100%; }
+      .section-head { flex-direction: column; align-items: flex-start; }
+      .modal-content { grid-template-columns: 1fr; }
+      .modal-poster { width: min(320px, 100%); margin: 0 auto; }
+      .food-rec-container,
+      .food-section-header,
+      .panel-actions { flex-direction: column; align-items: stretch; }
+      .geo-link,
+      .refresh-main,
+      .food-rec-btn,
+      .refresh-btn { text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <section class="masthead">
+      <div class="hero-panel">
+        <div class="hero-copy">
+          <span class="hero-kicker">Weather Cut</span>
+          <h1>Kino Flow</h1>
+          <p>Кадри, настрій і фільми, підібрані під погоду, повітря та той самий дивний стан, коли хочеться натиснути play і зникнути на вечір.</p>
+        </div>
+      </div>
+      <aside class="weather-panel">
+        <div>
+          <span class="panel-label">Live Brief</span>
+          <h2>Pick a film for this exact atmosphere.</h2>
+        </div>
+        <div id="stats">Завантаження...</div>
+        <div class="panel-actions">
+          <button class="refresh-main" onclick="updateMovies()">Оновити добірку</button>
+        </div>
+      </aside>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <div>
+          <span class="section-sign">Moodboard</span>
+          <h2>Atmospheric Cinema</h2>
+          <p>Добірка виглядає як кінопітч: великі назви, темні кадри, жорстка сітка і фільми, які пасують саме цій погоді.</p>
+        </div>
+      </div>
+      <div id="movies"></div>
+    </section>
+  </div>
+
+  <div id="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div id="modal">
+      <button id="modal-close" onclick="closeModal()">✖</button>
+      <div class="modal-content">
+        <div class="modal-poster">
+          <img id="modal-poster" src="" alt="Постер фільму">
+        </div>
+        <div class="modal-details">
+          <h2 id="modal-title" style="margin-top: 0; margin-right: 25px;"></h2>
+          <p style="color: var(--accent); font-weight: bold; margin: 10px 0;">⭐️ <span id="modal-rating"></span></p>
+          <p id="modal-desc" style="font-size: 1.05rem; line-height: 1.6; color: var(--text); opacity: 0.9;"></p>
+          
+          <div class="food-rec-container">
+            <p class="food-rec-text">🍽 <strong>Хочете перекусити?</strong> Підберемо меню під цей фільм.</p>
+            <button class="food-rec-btn" onclick="toggleFoodSection()">Що пожувати?</button>
+          </div>
+          
+          <div id="food-section">
+            <div class="food-section-header">
+              <h3>Ваше меню на сеанс 🍿</h3>
+              <button class="refresh-btn" onclick="generateFoodMenu()">🔄 Оновити</button>
+            </div>
+            <div id="food-list" class="food-list"></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+
+  <script>
+    const TMDB_KEY = "29776de27a51397005d85ff07e7fbbcf";
+    let coords = { lat: 50.06, lon: 19.94 }; // Краків за замовчуванням
+    let currentMovies = [];
+    let currentMovieIndex = -1;
+
+    async function fetchWithTimeout(resource, options = {}) {
+      const { timeout = 4000 } = options;
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), timeout);
+      try {
+        const response = await fetch(resource, { ...options, signal: controller.signal });
+        clearTimeout(id);
+        return response;
+      } catch (e) {
+        clearTimeout(id);
+        throw e;
+      }
+    }
+
+    const getWDesc = (c) => ({0:'Ясно',1:'Переважно ясно',2:'Мінлива хмарність',3:'Похмуро',45:'Туман',48:'Туман',51:'Мряка',61:'Дощ',63:'Дощ',65:'Дощ',71:'Сніг',73:'Сніг',80:'Злива',95:'Гроза'}[c] || `Код ${c}`);
+    const getCardVariant = (i) => i % 5 === 0 ? 'wide' : (i % 3 === 0 ? 'tall' : '');
+    const getMoodLabel = (m) => {
+      const rating = Number(m.vote_average || 0);
+      if (rating >= 7.6) return 'Prime Cut';
+      if (rating >= 7) return 'After Dark';
+      if (rating >= 6.5) return 'Late Session';
+      return 'Wild Card';
+    };
+    const truncateText = (text, max = 130) => {
+      if (!text) return 'Відкрийте картку, щоб подивитися опис.';
+      return text.length > max ? `${text.slice(0, max).trim()}...` : text;
+    };
+
+    async function getEnvData(force = false) {
+      try {
+        const cacheRaw = localStorage.getItem('weather_cache');
+        const cache = cacheRaw ? JSON.parse(cacheRaw) : null;
+        const isExpired = !cache || (Date.now() - cache.ts > 30 * 60 * 1000);
+        
+        if (!force && !isExpired && cache?.lat === coords.lat && cache?.lon === coords.lon) return cache.data;
+
+        const [wR, aR, mR] = await Promise.allSettled([
+          fetchWithTimeout(`https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&current=temperature_2m,weather_code,pressure_msl`),
+          fetchWithTimeout(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${coords.lat}&longitude=${coords.lon}&current=european_aqi`),
+          fetchWithTimeout(`https://mercuryretrogradeapi.com`)
+        ]);
+
+        const data = { t: {}, a: {}, m: { is_retrograde: false } };
+        
+        if (wR.status === 'fulfilled' && wR.value.ok) {
+          const res = await wR.value.json();
+          data.t = res.current || {};
+        }
+        if (aR.status === 'fulfilled' && aR.value.ok) {
+          const res = await aR.value.json();
+          data.a = res.current || {};
+        }
+        if (mR.status === 'fulfilled' && mR.value.ok) {
+          data.m = await mR.value.json();
+        }
+
+        localStorage.setItem('weather_cache', JSON.stringify({ ts: Date.now(), data, lat: coords.lat, lon: coords.lon }));
+        return data;
+      } catch (e) {
+        console.error("Env data error:", e);
+        return { t: {}, a: {}, m: { is_retrograde: false } };
+      }
+    }
+
+    async function updateMovies(forceEnv = false) {
+      try {
+        const env = await getEnvData(forceEnv);
+        const { temperature_2m: t, weather_code: c, pressure_msl: p } = env.t;
+        const aqi = env.a.european_aqi || 0;
+        const retro = env.m.is_retrograde;
+
+        const getAqiDesc = (val) => {
+          let text = '', tip = '';
+          if (val <= 20) { text = 'Чисте 🍃'; tip = 'Ідеальне повітря. Дихайте на повну і дивіться легкі життєствердні комедії.'; }
+          else if (val <= 40) { text = 'Задовільне 🌿'; tip = 'Хороше повітря. Підходить для перегляду сімейного кіно.'; }
+          else if (val <= 60) { text = 'Помірне 😐'; tip = 'Якість повітря знижується. Час зачинити вікна та поринути у детективні історії.'; }
+          else if (val <= 80) { text = 'Погане 😷'; tip = 'Можливий вплив на дихальні шляхи. Залишайтесь вдома, ідеальний час для атмосферного нуару або драми.'; }
+          else if (val <= 100) { text = 'Дуже погане 🤢'; tip = 'Бережіть здоров\'я, увімкніть очищувач. А ми підготували для вас напружені трилери.'; }
+          else { text = 'Небезпечне ☠️'; tip = 'Повний блекаут за вікном. Захистіть себе від смогу та занурюйтесь у справжній постапокаліпсис.'; }
+          return `<span class="info-tooltip">${text}<span class="tooltip-text"><span class="tooltip-title">Порада по AQI:</span>${tip}</span></span>`;
+        };
+
+        const getPressureDesc = (val) => {
+          let text = '', tip = '';
+          if (val < 990) { text = 'Штормовий 🌪️'; tip = 'Обережно: можливий сильний головний біль. Заваріть міцного чаю, загорніться в плед і вмикайте кіно про катастрофи.'; }
+          else if (val < 1005) { text = 'Знижений ⬇️'; tip = 'Можлива сонливість. Випийте кави та збадьоріться екшеном або фантастикою.'; }
+          else if (val <= 1015) { text = 'Нормальний 🌤️'; tip = 'Самопочуття має бути відмінним! Час для пригодницьких фільмів і подорожей хоча б на екрані.'; }
+          else if (val <= 1025) { text = 'Підвищений ⬆️'; tip = 'Слідкуйте за судинами. Уникайте стресу, розслабтеся під приємну романтичну комедію.'; }
+          else { text = 'Високий ☀️'; tip = 'Можливе напруження і втома. Рекомендуємо спокійне авторське кіно або медитативні документалки.'; }
+          return `<span class="info-tooltip">${text}<span class="tooltip-text"><span class="tooltip-title">Метео-порада:</span>${tip}</span></span>`;
+        };
+
+        document.getElementById('stats').innerHTML = `
+          <strong>Температура</strong> ${t}°C<br>
+          <strong>Погода</strong> ${getWDesc(c)}<br>
+          <strong>Тиск</strong> ${getPressureDesc(p)}<br>
+          <strong>Повітря</strong> ${getAqiDesc(aqi)}<br>
+          <strong>Ретро-Меркурій</strong> ${retro ? 'Так' : 'Ні'}<br><br>
+          <span class="geo-link" onclick="getLocation()">Оновити локацію</span>
+        `;
+
+        let g = new Set(), ex = new Set(), yr = '';
+        let isExt = false;
+
+        // Логіка мапінгу з гарантованими жанрами
+        if (c <= 1 && t > 15) { [35, 28, 12].forEach(id => g.add(id)); isExt = true; } // Сонячно + Пригоди
+        if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) { [18, 9648, 53].forEach(id => g.add(id)); isExt = true; } // Дощ + Трилер
+        if (t < 0) { [14, 16, 10751].forEach(id => g.add(id)); isExt = true; } // Холод + Сімейний
+        if (aqi > 50) { g.add(878); isExt = true; }
+        if (p < 1000) { g.add(9648); ex.add(28); isExt = true; }
+        if (retro) { 
+          [36, 878].forEach(id => g.add(id));
+          yr = `&release_date.lte=${new Date(Date.now() - 15*365*24*60*60*1000).toISOString().split('T')[0]}`;
+          isExt = true;
+        }
+
+        if (!isExt) g.add(12); // Дефолт: Пригоди
+
+        const url = `https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_KEY}&language=uk-UA&sort_by=popularity.desc&vote_count.gte=500&with_genres=${[...g].join('|')}&without_genres=${[...ex].join(',')}${yr}&page=${Math.floor(Math.random()*5)+1}`;
+        
+        document.getElementById('movies').innerHTML = '<div class="loader">Збираємо кадри... 🎞️</div>';
+        
+        const res = await fetchWithTimeout(url, { timeout: 6000 });
+        const data = await res.json();
+
+        const mv = document.getElementById('movies');
+        currentMovies = (data.results || []).sort(() => 0.5 - Math.random()).slice(0, 15);
+        
+        if (currentMovies.length) {
+          mv.innerHTML = currentMovies.map((m, i) => {
+            const variant = getCardVariant(i);
+            // Використовуємо backdrop для широких карток, poster для високих/звичайних
+            const imgPath = (variant === 'wide' && m.backdrop_path) ? m.backdrop_path : (m.poster_path || m.backdrop_path);
+            const imgSrc = `https://image.tmdb.org/t/p/w1280${imgPath}`;
+            
+            return `
+              <article class="movie ${variant}" onclick="openModal(${i})">
+                <img src="${imgSrc}" alt="${m.title}" onerror="this.style.display='none'">
+                <span class="movie-index">Cut ${String(i + 1).padStart(2, '0')}</span>
+                <span class="movie-side-label">Film Pitch</span>
+                <div class="movie-info">
+                  <span class="movie-chip">${getMoodLabel(m)}</span>
+                  <h3>${m.title}</h3>
+                  <div class="movie-meta">
+                    <span class="meta-pill">⭐ ${m.vote_average?.toFixed(1) || '?'}</span>
+                    <span class="meta-pill">📅 ${m.release_date?.slice(0,4) || '?'}</span>
+                  </div>
+                  <p>${truncateText(m.overview)}</p>
+                </div>
+              </article>
+            `;
+          }).join('');
+        } else {
+          mv.innerHTML = '<div class="empty-state">На жаль, фільмів не знайдено. Спробуйте оновити добірку.</div>';
+        }
+      } catch (e) {
+        document.getElementById('stats').innerText = 'Помилка завантаження.';
+      }
+    }
+
+    function getLocation() {
+      navigator.geolocation.getCurrentPosition(p => {
+        coords = { lat: p.coords.latitude, lon: p.coords.longitude };
+        updateMovies(true);
+      }, () => alert('Не вдалося отримати локацію. Залишаємо Краків.'));
+    }
+
+    async function openModal(i) {
+      currentMovieIndex = i;
+      const m = currentMovies[i];
+      const poster = document.getElementById('modal-poster');
+      const posterWrap = poster.parentElement;
+      document.getElementById('modal-title').innerText = m.title;
+      document.getElementById('modal-rating').innerText = m.vote_average + ' / 10';
+      if (m.poster_path) {
+        poster.src = `https://image.tmdb.org/t/p/w780${m.poster_path}`;
+        poster.alt = `Постер: ${m.title}`;
+        poster.style.display = 'block';
+        posterWrap.style.display = 'block';
+        poster.onerror = () => {
+          poster.style.display = 'none';
+          posterWrap.style.display = 'none';
+        };
+      } else {
+        poster.removeAttribute('src');
+        poster.alt = `Постер для ${m.title} недоступний`;
+        poster.style.display = 'none';
+        posterWrap.style.display = 'none';
+      }
+      
+      const desc = document.getElementById('modal-desc');
+      if (m.overview) { desc.innerText = m.overview; desc.style.display = 'block'; }
+      else { desc.style.display = 'none'; }
+      
+      document.getElementById('modal-backdrop').style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').style.display = 'none';
+      document.body.style.overflow = 'auto';
+      document.getElementById('food-section').style.display = 'none';
+      document.getElementById('food-list').innerHTML = '';
+    }
+
+    function toggleFoodSection() {
+      const section = document.getElementById('food-section');
+      if (section.style.display === 'block') {
+        section.style.display = 'none';
+      } else {
+        section.style.display = 'block';
+        if (!document.getElementById('food-list').innerHTML.trim()) {
+          generateFoodMenu();
+        }
+      }
+    }
+
+    const langToArea = { 'en': 'American', 'ja': 'Japanese', 'fr': 'French', 'it': 'Italian', 'es': 'Spanish', 'uk': 'Ukrainian', 'zh': 'Chinese', 'hi': 'Indian', 'ko': 'Chinese' };
+
+    async function fetchRandomFrom(url) {
+      try {
+        const r = await fetch(url);
+        const d = await r.json();
+        const items = d.meals || d.drinks;
+        if (!items || !items.length) return null;
+        const item = items[Math.floor(Math.random() * items.length)];
+        if (!item.strInstructions && item.idMeal) {
+            const detailR = await fetch(`https://www.themealdb.com/api/json/v1/1/lookup.php?i=${item.idMeal}`);
+            const detailD = await detailR.json();
+            return detailD.meals[0];
+        }
+        return item;
+      } catch { return null; }
+    }
+
+    async function generateFoodMenu() {
+      const list = document.getElementById('food-list');
+      list.innerHTML = '<div class="loader">Готуємо пропозиції... 👨‍🍳</div>';
+      
+      const m = currentMovies[currentMovieIndex];
+      const area = langToArea[m.original_language] || '';
+      
+      const env = JSON.parse(localStorage.getItem('weather_cache'))?.data;
+      const c = env?.t?.weather_code || 0;
+      const temp = env?.t?.temperature_2m || 15;
+      let weatherCategory = 'Miscellaneous';
+      let weatherLabel = 'Затишна страва';
+      if (temp < 10 || (c >= 51 && c <= 82)) { weatherCategory = 'Pasta'; weatherLabel = 'Зігріваюче під погоду'; }
+      else if (temp > 25) { weatherCategory = 'Seafood'; weatherLabel = 'Легке під спеку'; }
+      else { weatherCategory = 'Chicken'; weatherLabel = 'Ситна класика'; }
+
+      const tasks = [
+        fetchRandomFrom(area ? `https://www.themealdb.com/api/json/v1/1/filter.php?a=${area}` : 'https://www.themealdb.com/api/json/v1/1/random.php'),
+        fetchRandomFrom(`https://www.themealdb.com/api/json/v1/1/filter.php?c=${weatherCategory}`),
+        fetchRandomFrom('https://www.themealdb.com/api/json/v1/1/filter.php?c=Dessert'),
+        fetchRandomFrom('https://www.themealdb.com/api/json/v1/1/random.php'),
+        fetchRandomFrom('https://www.thecocktaildb.com/api/json/v1/1/random.php')
+      ];
+
+      const results = await Promise.all(tasks);
+      const labels = [ area ? `Атмосфера (${area})` : 'Випадкова атмосфера', weatherLabel, 'Солоденьке', 'Щось незвичне', 'Напій' ];
+
+      list.innerHTML = '';
+      results.forEach((item, i) => {
+        if (!item) return;
+        const name = item.strMeal || item.strDrink;
+        const thumb = item.strMealThumb || item.strDrinkThumb;
+        const link = item.strYoutube || `https://www.google.com/search?q=${encodeURIComponent(name + ' recipe')}`;
+        const category = item.strCategory || 'Напій';
+        
+        list.innerHTML += `
+          <a href="${link}" target="_blank" class="food-card">
+            <img src="${thumb}/preview" alt="${name}">
+            <div class="food-card-info">
+              <span class="food-card-tag">${labels[i]}</span>
+              <h4>${name}</h4>
+              <p>${category}</p>
+            </div>
+          </a>
+        `;
+      });
+      if (!list.innerHTML) list.innerHTML = '<p style="color: #aaa;">Не вдалося завантажити меню.</p>';
+    }
+
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+    updateMovies();
+  </script>
+</body>
+</html>
